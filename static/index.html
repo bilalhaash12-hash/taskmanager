@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TaskManager — Project & Task Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+/* ════════════════════════════════════════════════════════════
+   RESET & VARIABLES
+   ════════════════════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:          #0f1117;
+  --bg-card:     #161922;
+  --bg-card2:    #1c2030;
+  --bg-hover:    #222840;
+  --border:      #2a2f45;
+  --text:        #e2e4ea;
+  --text-muted:  #7a7f99;
+  --accent:      #6c63ff;
+  --accent-hover:#7d75ff;
+  --accent-dim:  rgba(108,99,255,.15);
+  --danger:      #ff5c6a;
+  --danger-dim:  rgba(255,92,106,.12);
+  --success:     #34d399;
+  --success-dim: rgba(52,211,153,.12);
+  --warn:        #fbbf24;
+  --warn-dim:    rgba(251,191,36,.12);
+  --todo-bg:     #1a2035;  --todo-border: #3b4a7a;
+  --prog-bg:     #1f1a30;  --prog-border: #6c63ff;
+  --done-bg:     #182820;  --done-border: #34d399;
+  --radius:      10px;
+  --shadow:      0 4px 24px rgba(0,0,0,.35);
+  --font:        'Inter', system-ui, sans-serif;
+  --mono:        'JetBrains Mono', monospace;
+}
+
+html { font-size: 15px; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+/* ════════════════════════════════════════════════════════════
+   UTILITY
+   ════════════════════════════════════════════════════════════ */
+.hidden { display: none !important; }
+.sr-only { position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0); }
+
+/* ════════════════════════════════════════════════════════════
+   LAYOUT SHELL
+   ════════════════════════════════════════════════════════════ */
+#app { display:flex; flex-direction:column; min-height:100vh; }
+
+/* ─── TOP NAV ─── */
+nav#topnav {
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  padding: 0 28px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.nav-left { display:flex; align-items:center; gap:24px; }
+.nav-brand {
+  font-weight:700; font-size:1.25rem;
+  background: linear-gradient(135deg, var(--accent), #a78bfa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing:-0.5px;
+  text-decoration:none;
+  cursor:pointer;
+}
+.nav-links { display:flex; gap:4px; }
+.nav-links a {
+  color: var(--text-muted);
+  text-decoration:none;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size:.88rem;
+  font-weight:500;
+  transition: background .15s, color .15s;
+}
+.nav-links a:hover { background: var(--bg-hover); color: var(--text); }
+.nav-links a.active { background: var(--accent-dim); color: var(--accent); }
+
+.nav-right { display:flex; align-items:center; gap:12px; }
+.nav-user { color: var(--text-muted); font-size:.85rem; }
+.btn-logout {
+  background:none; border:1px solid var(--border);
+  color: var(--text-muted); padding:5px 12px;
+  border-radius:6px; font-size:.82rem; cursor:pointer;
+  transition: all .15s;
+}
+.btn-logout:hover { border-color: var(--danger); color: var(--danger); }
+
+/* ─── MAIN CONTENT ─── */
+main#main { flex:1; padding:32px 36px; max-width:1280px; margin:0 auto; width:100%; }
+
+/* ════════════════════════════════════════════════════════════
+   AUTH PAGES
+   ════════════════════════════════════════════════════════════ */
+.auth-wrap {
+  display:flex; justify-content:center; align-items:center;
+  min-height:100vh; background:var(--bg); padding:24px;
+}
+.auth-card {
+  background:var(--bg-card);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:44px 40px;
+  width:100%; max-width:400px;
+  box-shadow: var(--shadow);
+}
+.auth-card h1 {
+  font-size:1.6rem; font-weight:700; margin-bottom:6px;
+  background: linear-gradient(135deg, var(--accent), #a78bfa);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+.auth-card p.subtitle { color:var(--text-muted); font-size:.88rem; margin-bottom:28px; }
+.auth-card .switch-link { text-align:center; margin-top:20px; font-size:.85rem; color:var(--text-muted); }
+.auth-card .switch-link a { color:var(--accent); text-decoration:none; font-weight:500; }
+
+/* ─── Form Elements ─── */
+.field { margin-bottom:18px; }
+.field label { display:block; font-size:.82rem; font-weight:600; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:.5px; }
+.field input, .field select, .field textarea {
+  width:100%; background:var(--bg-card2);
+  border:1px solid var(--border);
+  border-radius:8px; padding:10px 14px;
+  color:var(--text); font-size:.9rem;
+  font-family:var(--font);
+  transition:border-color .15s;
+  outline:none;
+}
+.field input:focus, .field select:focus, .field textarea:focus { border-color:var(--accent); }
+.field textarea { resize:vertical; min-height:70px; }
+.field select { appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%237a7f99' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; cursor:pointer; }
+.field .hint { font-size:.77rem; color:var(--text-muted); margin-top:4px; }
+
+/* ─── Buttons ─── */
+.btn {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  padding:9px 20px; border-radius:8px; border:none;
+  font-size:.88rem; font-weight:600; cursor:pointer;
+  font-family:var(--font); transition: all .15s; white-space:nowrap;
+}
+.btn-primary { background:var(--accent); color:#fff; }
+.btn-primary:hover { background:var(--accent-hover); }
+.btn-secondary { background:var(--bg-card2); color:var(--text); border:1px solid var(--border); }
+.btn-secondary:hover { border-color:var(--accent); color:var(--accent); }
+.btn-danger { background:var(--danger-dim); color:var(--danger); border:1px solid transparent; }
+.btn-danger:hover { background:var(--danger); color:#fff; }
+.btn-ghost { background:none; color:var(--text-muted); padding:6px 10px; }
+.btn-ghost:hover { color:var(--text); }
+.btn-full { width:100%; }
+.btn-sm { padding:5px 12px; font-size:.8rem; border-radius:6px; }
+
+/* ─── Error Toast ─── */
+.error-box {
+  background: var(--danger-dim);
+  border:1px solid var(--danger);
+  border-radius:8px;
+  padding:10px 14px;
+  color:var(--danger);
+  font-size:.85rem;
+  margin-bottom:16px;
+  display:none;
+}
+.error-box.show { display:block; }
+
+/* ════════════════════════════════════════════════════════════
+   PROJECTS PAGE
+   ════════════════════════════════════════════════════════════ */
+.page-header {
+  display:flex; justify-content:space-between; align-items:center;
+  margin-bottom:28px;
+}
+.page-header h2 { font-size:1.5rem; font-weight:700; }
+.page-header p { color:var(--text-muted); font-size:.88rem; margin-top:2px; }
+
+.projects-grid {
+  display:grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px,1fr));
+  gap:16px;
+}
+.project-card {
+  background:var(--bg-card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:22px;
+  transition: border-color .2s, transform .15s;
+  cursor:pointer;
+  position:relative;
+}
+.project-card:hover { border-color:var(--accent); transform:translateY(-2px); }
+.project-card.archived { opacity:.45; }
+.project-card h3 { font-size:1rem; font-weight:600; margin-bottom:4px; }
+.project-card p { color:var(--text-muted); font-size:.82rem; margin-bottom:12px; min-height:1.2em; }
+.project-card .meta { display:flex; justify-content:space-between; align-items:center; font-size:.76rem; color:var(--text-muted); }
+.project-card .meta .task-count { display:flex; align-items:center; gap:5px; }
+.project-card .card-actions { position:absolute; top:14px; right:14px; display:none; gap:4px; }
+.project-card:hover .card-actions { display:flex; }
+
+/* archived badge */
+.badge-archived {
+  display:inline-block; font-size:.7rem; font-weight:600;
+  background:var(--warn-dim); color:var(--warn);
+  padding:2px 8px; border-radius:20px; margin-left:8px;
+  text-transform:uppercase; letter-spacing:.4px;
+}
+
+/* ════════════════════════════════════════════════════════════
+   PROJECT DETAIL / TASKS LIST
+   ════════════════════════════════════════════════════════════ */
+.back-link {
+  color:var(--text-muted); text-decoration:none; font-size:.85rem;
+  display:inline-flex; align-items:center; gap:5px;
+  margin-bottom:20px; transition:color .15s;
+}
+.back-link:hover { color:var(--accent); }
+
+.toolbar {
+  display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:var(--radius); padding:12px 16px; margin-bottom:22px;
+}
+.toolbar input[type="text"] {
+  background:var(--bg-card2); border:1px solid var(--border);
+  border-radius:7px; padding:7px 12px; color:var(--text);
+  font-size:.85rem; width:200px; outline:none;
+  font-family:var(--font);
+}
+.toolbar input[type="text"]:focus { border-color:var(--accent); }
+.toolbar select {
+  background:var(--bg-card2); border:1px solid var(--border);
+  border-radius:7px; padding:7px 28px 7px 12px; color:var(--text);
+  font-size:.85rem; outline:none; cursor:pointer;
+  font-family:var(--font); appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12'%3E%3Cpath fill='%237a7f99' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 10px center;
+}
+.toolbar select:focus { border-color:var(--accent); }
+.toolbar .spacer { flex:1; }
+.view-toggle { display:flex; gap:4px; }
+.view-toggle button {
+  background:var(--bg-card2); border:1px solid var(--border);
+  color:var(--text-muted); padding:6px 12px; border-radius:6px;
+  font-size:.82rem; cursor:pointer; transition:all .15s;
+  font-family:var(--font);
+}
+.view-toggle button.active, .view-toggle button:hover { background:var(--accent-dim); color:var(--accent); border-color:var(--accent); }
+
+/* ─── Task List ─── */
+.task-list { display:flex; flex-direction:column; gap:8px; }
+.task-item {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:var(--radius); padding:14px 18px;
+  display:flex; align-items:center; gap:14px;
+  transition:border-color .15s;
+}
+.task-item:hover { border-color: var(--border); }
+.task-item .task-left { flex:1; min-width:0; }
+.task-item .task-title { font-weight:600; font-size:.92rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.task-item .task-desc { color:var(--text-muted); font-size:.8rem; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.task-item .task-meta { display:flex; gap:8px; align-items:center; flex-shrink:0; }
+.task-actions { display:flex; gap:4px; flex-shrink:0; opacity:0; transition:opacity .15s; }
+.task-item:hover .task-actions { opacity:1; }
+
+/* ─── Badges ─── */
+.badge {
+  display:inline-flex; align-items:center; padding:3px 9px;
+  border-radius:20px; font-size:.74rem; font-weight:600;
+  white-space:nowrap;
+}
+.badge-todo    { background:var(--todo-bg);  color:#6b86c8; border:1px solid var(--todo-border); }
+.badge-prog    { background:var(--prog-bg);  color:var(--accent); border:1px solid var(--prog-border); }
+.badge-done    { background:var(--done-bg);  color:var(--success); border:1px solid var(--done-border); }
+.badge-low     { background:var(--success-dim); color:var(--success); }
+.badge-medium  { background:var(--warn-dim);    color:var(--warn); }
+.badge-high    { background:var(--danger-dim);  color:var(--danger); }
+.badge-due     { color:var(--text-muted); font-size:.76rem; font-weight:500; }
+.badge-due.overdue { color:var(--danger); }
+
+/* ─── Board View ─── */
+.board {
+  display:grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap:16px;
+  align-items:start;
+}
+.board-col {
+  border-radius:var(--radius);
+  padding:16px;
+  min-height:200px;
+}
+.board-col.col-todo  { background:var(--todo-bg); border:1px solid var(--todo-border); }
+.board-col.col-prog  { background:var(--prog-bg); border:1px solid var(--prog-border); }
+.board-col.col-done  { background:var(--done-bg); border:1px solid var(--done-border); }
+
+.col-header {
+  display:flex; justify-content:space-between; align-items:center;
+  margin-bottom:14px;
+}
+.col-header h4 { font-size:.9rem; font-weight:700; }
+.col-header .col-count {
+  background:rgba(255,255,255,.1); color:var(--text-muted);
+  font-size:.72rem; padding:2px 8px; border-radius:10px; font-weight:600;
+}
+.col-todo .col-header h4  { color:#6b86c8; }
+.col-prog .col-header h4  { color:var(--accent); }
+.col-done .col-header h4  { color:var(--success); }
+
+.board-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:8px; padding:12px 14px;
+  margin-bottom:8px;
+  transition:transform .15s, box-shadow .15s;
+  cursor:default;
+}
+.board-card:hover { transform:translateY(-1px); box-shadow:0 4px 12px rgba(0,0,0,.3); }
+.board-card .card-title { font-size:.85rem; font-weight:600; margin-bottom:6px; }
+.board-card .card-badges { display:flex; gap:5px; flex-wrap:wrap; }
+.board-card .card-actions { display:flex; gap:4px; margin-top:8px; opacity:0; transition:opacity .15s; }
+.board-card:hover .card-actions { opacity:1; }
+
+/* ─── Status dropdown on cards ─── */
+.status-select {
+  background:var(--bg-card2); border:1px solid var(--border);
+  color:var(--text); font-size:.75rem; padding:3px 8px;
+  border-radius:5px; cursor:pointer; outline:none;
+  font-family:var(--font); font-weight:600;
+}
+
+/* ════════════════════════════════════════════════════════════
+   MODAL
+   ════════════════════════════════════════════════════════════ */
+.modal-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,.55);
+  display:flex; align-items:center; justify-content:center;
+  z-index:500; opacity:0; pointer-events:none;
+  transition:opacity .2s;
+}
+.modal-overlay.show { opacity:1; pointer-events:auto; }
+.modal {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:14px; padding:32px; width:90%; max-width:480px;
+  box-shadow:var(--shadow);
+  transform:translateY(16px); transition:transform .2s;
+}
+.modal-overlay.show .modal { transform:translateY(0); }
+.modal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:22px; }
+.modal-header h3 { font-size:1.15rem; font-weight:700; }
+.modal-close { background:none; border:none; color:var(--text-muted); font-size:1.4rem; cursor:pointer; padding:2px 6px; border-radius:4px; }
+.modal-close:hover { color:var(--text); background:var(--bg-hover); }
+.modal-footer { display:flex; justify-content:flex-end; gap:8px; margin-top:24px; }
+
+/* ════════════════════════════════════════════════════════════
+   EMPTY STATES
+   ════════════════════════════════════════════════════════════ */
+.empty-state {
+  text-align:center; padding:60px 20px; color:var(--text-muted);
+}
+.empty-state .icon { font-size:2.5rem; margin-bottom:12px; opacity:.5; }
+.empty-state p { font-size:.9rem; }
+
+/* ════════════════════════════════════════════════════════════
+   LOADING SPINNER
+   ════════════════════════════════════════════════════════════ */
+.spinner {
+  width:24px; height:24px; border:3px solid var(--border);
+  border-top-color:var(--accent); border-radius:50%;
+  animation:spin .6s linear infinite;
+  margin:40px auto;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* ════════════════════════════════════════════════════════════
+   RESPONSIVE TWEAKS
+   ════════════════════════════════════════════════════════════ */
+@media (max-width:768px) {
+  main#main { padding:20px 16px; }
+  .board { grid-template-columns:1fr; }
+  nav#topnav { padding:0 16px; }
+  .nav-links { display:none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════
+     AUTH SCREENS
+     ══════════════════════════════════════════════════════════ -->
+<div id="screen-login" class="auth-wrap">
+  <div class="auth-card">
+    <h1>Welcome back</h1>
+    <p class="subtitle">Sign in to manage your projects</p>
+    <div class="error-box" id="login-error"></div>
+    <div class="field">
+      <label>Email</label>
+      <input type="email" id="login-email" placeholder="you@example.com" autocomplete="email"/>
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password"/>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="doLogin()">Sign In</button>
+    <div class="switch-link">Don't have an account? <a href="#" onclick="showScreen('register')">Register</a></div>
+  </div>
+</div>
+
+<div id="screen-register" class="auth-wrap hidden">
+  <div class="auth-card">
+    <h1>Create account</h1>
+    <p class="subtitle">Start organizing your projects today</p>
+    <div class="error-box" id="register-error"></div>
+    <div class="field">
+      <label>Full Name</label>
+      <input type="text" id="reg-name" placeholder="Jane Doe"/>
+    </div>
+    <div class="field">
+      <label>Email</label>
+      <input type="email" id="reg-email" placeholder="you@example.com" autocomplete="email"/>
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="reg-password" placeholder="Min 6 characters" autocomplete="new-password"/>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="doRegister()">Create Account</button>
+    <div class="switch-link">Already have an account? <a href="#" onclick="showScreen('login')">Sign In</a></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     MAIN APP SHELL (hidden until logged in)
+     ══════════════════════════════════════════════════════════ -->
+<div id="app" class="hidden">
+  <nav id="topnav">
+    <div class="nav-left">
+      <a class="nav-brand" onclick="navigate('projects')">TaskFlow</a>
+      <div class="nav-links">
+        <a id="nav-projects" class="active" onclick="navigate('projects')">Projects</a>
+      </div>
+    </div>
+    <div class="nav-right">
+      <span class="nav-user" id="nav-username"></span>
+      <button class="btn-logout" onclick="doLogout()">Logout</button>
+    </div>
+  </nav>
+
+  <main id="main">
+    <!-- ── Projects Page ── -->
+    <div id="page-projects">
+      <div class="page-header">
+        <div>
+          <h2>My Projects</h2>
+          <p>Manage all your projects in one place</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn btn-secondary btn-sm" id="btn-show-archived" onclick="toggleArchivedView()">Show Archived</button>
+          <button class="btn btn-primary btn-sm" onclick="openProjectModal()">+ New Project</button>
+        </div>
+      </div>
+      <div id="projects-container"><div class="spinner"></div></div>
+    </div>
+
+    <!-- ── Project Detail Page ── -->
+    <div id="page-project-detail" class="hidden">
+      <a class="back-link" onclick="navigate('projects')">← Back to Projects</a>
+      <div class="page-header">
+        <div>
+          <h2 id="detail-project-name"></h2>
+          <p id="detail-project-desc" style="color:var(--text-muted);font-size:.88rem;"></p>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-secondary btn-sm" onclick="openProjectEditModal()">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="confirmDeleteProject()">Delete</button>
+          <button class="btn btn-primary btn-sm" onclick="openTaskModal()">+ Add Task</button>
+        </div>
+      </div>
+
+      <!-- Toolbar: search / filter / sort / view toggle -->
+      <div class="toolbar">
+        <input type="text" id="search-input" placeholder="🔍 Search tasks…" oninput="renderCurrentView()"/>
+        <select id="filter-status" onchange="renderCurrentView()">
+          <option value="">All Statuses</option>
+          <option value="Todo">Todo</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Done">Done</option>
+        </select>
+        <select id="sort-field" onchange="renderCurrentView()">
+          <option value="created_at">Sort: Created</option>
+          <option value="due_date">Sort: Due Date</option>
+        </select>
+        <select id="sort-order" onchange="renderCurrentView()">
+          <option value="desc">Newest</option>
+          <option value="asc">Oldest</option>
+        </select>
+        <div class="spacer"></div>
+        <div class="view-toggle">
+          <button id="btn-list-view" class="active" onclick="switchView('list')">List</button>
+          <button id="btn-board-view" onclick="switchView('board')">Board</button>
+        </div>
+      </div>
+
+      <!-- List view container -->
+      <div id="view-list"><div class="spinner"></div></div>
+      <!-- Board view container -->
+      <div id="view-board" class="hidden"></div>
+    </div>
+  </main>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     MODALS
+     ══════════════════════════════════════════════════════════ -->
+<!-- Project Modal -->
+<div class="modal-overlay" id="modal-project">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-project-title">New Project</h3>
+      <button class="modal-close" onclick="closeModal('modal-project')">&times;</button>
+    </div>
+    <div class="error-box" id="modal-project-error"></div>
+    <div class="field">
+      <label>Project Name *</label>
+      <input type="text" id="mp-name" placeholder="My awesome project"/>
+    </div>
+    <div class="field">
+      <label>Description</label>
+      <textarea id="mp-desc" placeholder="What is this project about?"></textarea>
+    </div>
+    <input type="hidden" id="mp-id" value=""/>
+    <div class="modal-footer">
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-project')">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="btn-save-project" onclick="saveProject()">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- Task Modal -->
+<div class="modal-overlay" id="modal-task">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-task-title">New Task</h3>
+      <button class="modal-close" onclick="closeModal('modal-task')">&times;</button>
+    </div>
+    <div class="error-box" id="modal-task-error"></div>
+    <div class="field">
+      <label>Title *</label>
+      <input type="text" id="mt-title" placeholder="What needs to be done?"/>
+    </div>
+    <div class="field">
+      <label>Description</label>
+      <textarea id="mt-desc" placeholder="Optional details…"></textarea>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="field">
+        <label>Status *</label>
+        <select id="mt-status">
+          <option value="Todo">Todo</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Done">Done</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Priority</label>
+        <select id="mt-priority">
+          <option value="">— None —</option>
+          <option value="Low">Low</option>
+          <option value="Medium">Medium</option>
+          <option value="High">High</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Due Date</label>
+      <input type="date" id="mt-duedate"/>
+      <span class="hint">Cannot be in the past</span>
+    </div>
+    <input type="hidden" id="mt-id" value=""/>
+    <div class="modal-footer">
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-task')">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="btn-save-task" onclick="saveTask()">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal-overlay" id="modal-confirm">
+  <div class="modal" style="max-width:380px;">
+    <div class="modal-header">
+      <h3 id="confirm-title">Confirm</h3>
+      <button class="modal-close" onclick="closeModal('modal-confirm')">&times;</button>
+    </div>
+    <p id="confirm-msg" style="color:var(--text-muted);font-size:.9rem;"></p>
+    <div class="modal-footer">
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-confirm')">Cancel</button>
+      <button class="btn btn-danger btn-sm" id="btn-confirm-action">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     APPLICATION LOGIC
+     ══════════════════════════════════════════════════════════ -->
+<script>
+// ════════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════════
+let currentUser    = null;
+let currentProject = null;   // { id, name, description, … }
+let currentTasks   = [];     // array of task objects
+let currentView    = "list"; // "list" | "board"
+let showArchived   = false;
+
+// ════════════════════════════════════════════════════════════
+// API HELPERS
+// ════════════════════════════════════════════════════════════
+async function api(method, path, body = null) {
+  const opts = { method, headers: { "Content-Type": "application/json" } };
+  if (body) opts.body = JSON.stringify(body);
+  const res  = await fetch(path, opts);
+  const data = await res.json();
+  return { ok: res.ok, status: res.status, data };
+}
+
+// ════════════════════════════════════════════════════════════
+// SCREEN / PAGE ROUTING
+// ════════════════════════════════════════════════════════════
+function showScreen(name) {
+  document.getElementById("screen-login").classList.toggle("hidden", name !== "login");
+  document.getElementById("screen-register").classList.toggle("hidden", name !== "register");
+  document.getElementById("app").classList.toggle("hidden", name !== "app");
+
+  // Clear errors when switching auth screens
+  if (name === "login")    setError("login-error", "");
+  if (name === "register") setError("register-error", "");
+}
+
+function navigate(page, projectId) {
+  document.getElementById("page-projects").classList.add("hidden");
+  document.getElementById("page-project-detail").classList.add("hidden");
+
+  document.getElementById("nav-projects").classList.toggle("active", page === "projects");
+
+  if (page === "projects") {
+    document.getElementById("page-projects").classList.remove("hidden");
+    loadProjects();
+  } else if (page === "project" && projectId) {
+    document.getElementById("page-project-detail").classList.remove("hidden");
+    loadProjectDetail(projectId);
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// AUTH
+// ════════════════════════════════════════════════════════════
+function setError(elId, msg) {
+  const el = document.getElementById(elId);
+  el.textContent = msg;
+  el.classList.toggle("show", !!msg);
+}
+
+async function checkAuth() {
+  const { ok, data } = await api("GET", "/api/auth/me");
+  if (ok && data.user) {
+    currentUser = data.user;
+    document.getElementById("nav-username").textContent = currentUser.name;
+    showScreen("app");
+    navigate("projects");
+  } else {
+    showScreen("login");
+  }
+}
+
+async function doLogin() {
+  const email    = document.getElementById("login-email").value.trim();
+  const password = document.getElementById("login-password").value;
+  setError("login-error", "");
+
+  const { ok, data } = await api("POST", "/api/auth/login", { email, password });
+  if (ok) {
+    currentUser = data.user;
+    document.getElementById("nav-username").textContent = currentUser.name;
+    document.getElementById("login-password").value = "";
+    showScreen("app");
+    navigate("projects");
+  } else {
+    setError("login-error", data.error || "Login failed.");
+  }
+}
+
+async function doRegister() {
+  const name     = document.getElementById("reg-name").value.trim();
+  const email    = document.getElementById("reg-email").value.trim();
+  const password = document.getElementById("reg-password").value;
+  setError("register-error", "");
+
+  const { ok, data } = await api("POST", "/api/auth/register", { name, email, password });
+  if (ok) {
+    currentUser = data.user;
+    document.getElementById("nav-username").textContent = currentUser.name;
+    document.getElementById("reg-password").value = "";
+    showScreen("app");
+    navigate("projects");
+  } else {
+    const msgs = data.messages ? data.messages.join(" ") : data.error;
+    setError("register-error", msgs || "Registration failed.");
+  }
+}
+
+async function doLogout() {
+  await api("POST", "/api/auth/logout");
+  currentUser = null;
+  showScreen("login");
+}
+
+// ════════════════════════════════════════════════════════════
+// PROJECTS
+// ════════════════════════════════════════════════════════════
+async function loadProjects() {
+  const url = showArchived ? "/api/projects?archived=true" : "/api/projects";
+  const { ok, data } = await api("GET", url);
+  const container = document.getElementById("projects-container");
+  if (!ok) { container.innerHTML = '<p style="color:var(--danger)">Failed to load projects.</p>'; return; }
+
+  const projects = data.projects;
+  document.getElementById("btn-show-archived").textContent = showArchived ? "Hide Archived" : "Show Archived";
+
+  if (projects.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="icon">📁</div><p>${showArchived ? "No archived projects." : "No projects yet. Create one to get started!"}</p></div>`;
+    return;
+  }
+
+  container.innerHTML = '<div class="projects-grid"></div>';
+  const grid = container.querySelector(".projects-grid");
+  projects.forEach(p => {
+    const card = document.createElement("div");
+    card.className = "project-card" + (p.is_archived ? " archived" : "");
+    card.innerHTML = `
+      <div class="card-actions">
+        <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation(); openProjectEditModalById(${p.id})">✎</button>
+        <button class="btn btn-ghost btn-sm" style="color:var(--danger);" onclick="event.stopPropagation(); confirmDeleteProjectById(${p.id}, '${escHtml(p.name)}')">✕</button>
+      </div>
+      <h3>${escHtml(p.name)} ${p.is_archived ? '<span class="badge-archived">archived</span>' : ''}</h3>
+      <p>${escHtml(p.description || "")}</p>
+      <div class="meta">
+        <span class="task-count">📄 ${p.task_count} task${p.task_count !== 1 ? 's' : ''}</span>
+        <span>${formatDate(p.created_at)}</span>
+      </div>`;
+    card.onclick = () => navigate("project", p.id);
+    grid.appendChild(card);
+  });
+}
+
+function toggleArchivedView() {
+  showArchived = !showArchived;
+  loadProjects();
+}
+
+// ── Project Modal (create) ──
+function openProjectModal() {
+  document.getElementById("mp-id").value  = "";
+  document.getElementById("mp-name").value = "";
+  document.getElementById("mp-desc").value = "";
+  document.getElementById("modal-project-title").textContent = "New Project";
+  document.getElementById("btn-save-project").textContent = "Create";
+  setError("modal-project-error", "");
+  openModal("modal-project");
+}
+
+// ── Project Modal (edit) ──
+async function openProjectEditModalById(id) {
+  const { ok, data } = await api("GET", `/api/projects/${id}`);
+  if (!ok) return;
+  const p = data.project;
+  document.getElementById("mp-id").value  = p.id;
+  document.getElementById("mp-name").value = p.name;
+  document.getElementById("mp-desc").value = p.description || "";
+  document.getElementById("modal-project-title").textContent = "Edit Project";
+  document.getElementById("btn-save-project").textContent = "Save";
+  setError("modal-project-error", "");
+  openModal("modal-project");
+}
+
+function openProjectEditModal() {
+  if (currentProject) openProjectEditModalById(currentProject.id);
+}
+
+async function saveProject() {
+  const id   = document.getElementById("mp-id").value;
+  const name = document.getElementById("mp-name").value.trim();
+  const desc = document.getElementById("mp-desc").value.trim();
+  setError("modal-project-error", "");
+
+  if (!name) { setError("modal-project-error", "Project name is required."); return; }
+
+  let res;
+  if (id) {
+    res = await api("PUT", `/api/projects/${id}`, { name, description: desc });
+  } else {
+    res = await api("POST", "/api/projects", { name, description: desc });
+  }
+
+  if (res.ok) {
+    closeModal("modal-project");
+    if (currentProject && currentProject.id == id) {
+      currentProject = res.data.project;
+      document.getElementById("detail-project-name").textContent = res.data.project.name;
+      document.getElementById("detail-project-desc").textContent = res.data.project.description || "";
+    } else {
+      loadProjects();
+    }
+  } else {
+    setError("modal-project-error", res.data.error || "Failed.");
+  }
+}
+
+// ── Delete project ──
+function confirmDeleteProject() {
+  if (currentProject) confirmDeleteProjectById(currentProject.id, currentProject.name);
+}
+
+function confirmDeleteProjectById(id, name) {
+  document.getElementById("confirm-title").textContent = "Delete Project";
+  document.getElementById("confirm-msg").textContent   = `Are you sure you want to delete "${name}" and all its tasks? This cannot be undone.`;
+  document.getElementById("btn-confirm-action").onclick = async () => {
+    const { ok } = await api("DELETE", `/api/projects/${id}`);
+    if (ok) {
+      closeModal("modal-confirm");
+      navigate("projects");
+    }
+  };
+  openModal("modal-confirm");
+}
+
+// ── Archive toggle ──
+async function archiveProject(id) {
+  await api("POST", `/api/projects/${id}/archive`);
+  loadProjects();
+}
+
+// ════════════════════════════════════════════════════════════
+// PROJECT DETAIL + TASKS
+// ════════════════════════════════════════════════════════════
+async function loadProjectDetail(projectId) {
+  // Load project info
+  const { ok, data } = await api("GET", `/api/projects/${projectId}`);
+  if (!ok) { navigate("projects"); return; }
+
+  currentProject = data.project;
+  document.getElementById("detail-project-name").textContent = currentProject.name;
+  document.getElementById("detail-project-desc").textContent = currentProject.description || "";
+
+  // Reset filters
+  document.getElementById("search-input").value  = "";
+  document.getElementById("filter-status").value = "";
+  document.getElementById("sort-field").value    = "created_at";
+  document.getElementById("sort-order").value    = "desc";
+
+  await fetchTasks();
+  renderCurrentView();
+}
+
+async function fetchTasks() {
+  const { ok, data } = await api("GET", `/api/projects/${currentProject.id}/tasks`);
+  currentTasks = ok ? data.tasks : [];
+}
+
+// ── Filtering / Sorting (client-side for instant UI) ──
+function getFilteredTasks() {
+  let tasks = [...currentTasks];
+
+  const search = document.getElementById("search-input").value.trim().toLowerCase();
+  const status = document.getElementById("filter-status").value;
+  const sort   = document.getElementById("sort-field").value;
+  const order  = document.getElementById("sort-order").value;
+
+  if (search) tasks = tasks.filter(t => t.title.toLowerCase().includes(search));
+  if (status) tasks = tasks.filter(t => t.status === status);
+
+  tasks.sort((a, b) => {
+    const va = a[sort] || "";
+    const vb = b[sort] || "";
+    if (!va && !vb) return 0;
+    if (!va) return 1;
+    if (!vb) return -1;
+    return order === "asc" ? va.localeCompare(vb) : vb.localeCompare(va);
+  });
+
+  return tasks;
+}
+
+// ════════════════════════════════════════════════════════════
+// VIEW RENDERING
+// ════════════════════════════════════════════════════════════
+function switchView(v) {
+  currentView = v;
+  document.getElementById("btn-list-view").classList.toggle("active", v === "list");
+  document.getElementById("btn-board-view").classList.toggle("active", v === "board");
+  document.getElementById("view-list").classList.toggle("hidden", v !== "list");
+  document.getElementById("view-board").classList.toggle("hidden", v !== "board");
+  renderCurrentView();
+}
+
+function renderCurrentView() {
+  if (currentView === "list") renderListView();
+  else renderBoardView();
+}
+
+// ─── LIST VIEW ───
+function renderListView() {
+  const container = document.getElementById("view-list");
+  const tasks     = getFilteredTasks();
+
+  if (tasks.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">✅</div><p>No tasks match your filters.</p></div>';
+    return;
+  }
+
+  container.innerHTML = '<div class="task-list"></div>';
+  const list = container.querySelector(".task-list");
+  tasks.forEach(t => list.appendChild(buildTaskItem(t)));
+}
+
+function buildTaskItem(t) {
+  const el = document.createElement("div");
+  el.className = "task-item";
+  el.innerHTML = `
+    <div class="task-left">
+      <div class="task-title">${escHtml(t.title)}</div>
+      ${t.description ? `<div class="task-desc">${escHtml(t.description)}</div>` : ""}
+    </div>
+    <div class="task-meta">
+      ${t.priority ? `<span class="badge badge-${t.priority.toLowerCase()}">${t.priority}</span>` : ""}
+      <span class="badge ${statusBadgeClass(t.status)}">${t.status}</span>
+      ${t.due_date ? `<span class="badge badge-due ${isOverdue(t.due_date) ? 'overdue' : ''}">${formatDateShort(t.due_date)}</span>` : ""}
+    </div>
+    <div class="task-actions">
+      <button class="btn btn-ghost btn-sm" onclick="openTaskEditModal(${t.id})">✎</button>
+      <button class="btn btn-ghost btn-sm" style="color:var(--danger);" onclick="confirmDeleteTask(${t.id}, '${escHtml(t.title)}')">✕</button>
+    </div>`;
+  return el;
+}
+
+// ─── BOARD VIEW ───
+function renderBoardView() {
+  const container = document.getElementById("view-board");
+  const tasks     = getFilteredTasks();
+
+  const cols = { "Todo": [], "In Progress": [], "Done": [] };
+  tasks.forEach(t => { if (cols[t.status]) cols[t.status].push(t); });
+
+  container.innerHTML = `<div class="board">
+    ${buildColumn("Todo",       "col-todo",  cols["Todo"])}
+    ${buildColumn("In Progress","col-prog",  cols["In Progress"])}
+    ${buildColumn("Done",       "col-done",  cols["Done"])}
+  </div>`;
+}
+
+function buildColumn(title, cls, tasks) {
+  const cards = tasks.map(t => `
+    <div class="board-card">
+      <div class="card-title">${escHtml(t.title)}</div>
+      <div class="card-badges">
+        ${t.priority ? `<span class="badge badge-${t.priority.toLowerCase()}" style="font-size:.7rem;">${t.priority}</span>` : ""}
+        ${t.due_date ? `<span class="badge badge-due ${isOverdue(t.due_date) ? 'overdue' : ''}" style="font-size:.7rem;">${formatDateShort(t.due_date)}</span>` : ""}
+      </div>
+      <div class="card-actions">
+        <select class="status-select" onchange="moveTask(${t.id}, this.value)">
+          <option value="Todo" ${t.status==="Todo"?"selected":""}>Todo</option>
+          <option value="In Progress" ${t.status==="In Progress"?"selected":""}>In Progress</option>
+          <option value="Done" ${t.status==="Done"?"selected":""}>Done</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" onclick="openTaskEditModal(${t.id})">✎</button>
+        <button class="btn btn-ghost btn-sm" style="color:var(--danger);" onclick="confirmDeleteTask(${t.id}, '${escHtml(t.title)}')">✕</button>
+      </div>
+    </div>
+  `).join("");
+
+  return `<div class="board-col ${cls}">
+    <div class="col-header">
+      <h4>${title}</h4>
+      <span class="col-count">${tasks.length}</span>
+    </div>
+    ${cards || `<p style="color:var(--text-muted);font-size:.8rem;text-align:center;padding:20px 0;">No tasks</p>`}
+  </div>`;
+}
+
+// ── Move task between statuses (board) ──
+async function moveTask(taskId, newStatus) {
+  const { ok, data } = await api("PUT", `/api/projects/${currentProject.id}/tasks/${taskId}`, { status: newStatus });
+  if (ok) {
+    const idx = currentTasks.findIndex(t => t.id === taskId);
+    if (idx !== -1) currentTasks[idx] = data.task;
+    renderCurrentView();
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// TASK MODAL
+// ════════════════════════════════════════════════════════════
+function openTaskModal() {
+  document.getElementById("mt-id").value       = "";
+  document.getElementById("mt-title").value    = "";
+  document.getElementById("mt-desc").value     = "";
+  document.getElementById("mt-status").value   = "Todo";
+  document.getElementById("mt-priority").value = "";
+  document.getElementById("mt-duedate").value  = "";
+  document.getElementById("modal-task-title").textContent = "New Task";
+  document.getElementById("btn-save-task").textContent    = "Create";
+  setError("modal-task-error", "");
+  openModal("modal-task");
+}
+
+async function openTaskEditModal(taskId) {
+  const task = currentTasks.find(t => t.id === taskId);
+  if (!task) return;
+  document.getElementById("mt-id").value       = task.id;
+  document.getElementById("mt-title").value    = task.title;
+  document.getElementById("mt-desc").value     = task.description || "";
+  document.getElementById("mt-status").value   = task.status;
+  document.getElementById("mt-priority").value = task.priority || "";
+  document.getElementById("mt-duedate").value  = task.due_date || "";
+  document.getElementById("modal-task-title").textContent = "Edit Task";
+  document.getElementById("btn-save-task").textContent    = "Save";
+  setError("modal-task-error", "");
+  openModal("modal-task");
+}
+
+async function saveTask() {
+  const id       = document.getElementById("mt-id").value;
+  const title    = document.getElementById("mt-title").value.trim();
+  const desc     = document.getElementById("mt-desc").value.trim();
+  const status   = document.getElementById("mt-status").value;
+  const priority = document.getElementById("mt-priority").value;
+  const duedate  = document.getElementById("mt-duedate").value;
+  setError("modal-task-error", "");
+
+  if (!title)  { setError("modal-task-error", "Task title is required."); return; }
+  if (!status) { setError("modal-task-error", "Status is required."); return; }
+
+  const payload = { title, description: desc, status, priority: priority || null, due_date: duedate || null };
+
+  let res;
+  if (id) {
+    res = await api("PUT",  `/api/projects/${currentProject.id}/tasks/${id}`, payload);
+  } else {
+    res = await api("POST", `/api/projects/${currentProject.id}/tasks`, payload);
+  }
+
+  if (res.ok) {
+    closeModal("modal-task");
+    if (id) {
+      const idx = currentTasks.findIndex(t => t.id == id);
+      if (idx !== -1) currentTasks[idx] = res.data.task;
+    } else {
+      currentTasks.push(res.data.task);
+    }
+    renderCurrentView();
+  } else {
+    const msgs = res.data.messages ? res.data.messages.join(" ") : res.data.error;
+    setError("modal-task-error", msgs || "Failed.");
+  }
+}
+
+function confirmDeleteTask(taskId, title) {
+  document.getElementById("confirm-title").textContent = "Delete Task";
+  document.getElementById("confirm-msg").textContent   = `Delete "${title}"? This cannot be undone.`;
+  document.getElementById("btn-confirm-action").onclick = async () => {
+    const { ok } = await api("DELETE", `/api/projects/${currentProject.id}/tasks/${taskId}`);
+    if (ok) {
+      currentTasks = currentTasks.filter(t => t.id !== taskId);
+      closeModal("modal-confirm");
+      renderCurrentView();
+    }
+  };
+  openModal("modal-confirm");
+}
+
+// ════════════════════════════════════════════════════════════
+// MODAL HELPERS
+// ════════════════════════════════════════════════════════════
+function openModal(id)  { document.getElementById(id).classList.add("show"); }
+function closeModal(id) { document.getElementById(id).classList.remove("show"); }
+
+// Close modal on overlay click
+document.querySelectorAll(".modal-overlay").forEach(overlay => {
+  overlay.addEventListener("click", e => { if (e.target === overlay) overlay.classList.remove("show"); });
+});
+
+// ════════════════════════════════════════════════════════════
+// UTILITY
+// ════════════════════════════════════════════════════════════
+function escHtml(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function statusBadgeClass(s) {
+  if (s === "Todo") return "badge-todo";
+  if (s === "In Progress") return "badge-prog";
+  return "badge-done";
+}
+function formatDate(iso) {
+  if (!iso) return "";
+  return new Date(iso).toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric" });
+}
+function formatDateShort(iso) {
+  if (!iso) return "";
+  // due_date is "YYYY-MM-DD", parse as UTC to avoid timezone shift
+  const [y,m,d] = iso.split("-").map(Number);
+  return new Date(y, m-1, d).toLocaleDateString("en-US", { month:"short", day:"numeric" });
+}
+function isOverdue(dueDateStr) {
+  if (!dueDateStr) return false;
+  const [y,m,d] = dueDateStr.split("-").map(Number);
+  const due = new Date(y, m-1, d);
+  const now = new Date();
+  now.setHours(0,0,0,0);
+  return due < now;
+}
+
+// ════════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════════
+checkAuth();
+</script>
+</body>
+</html>
